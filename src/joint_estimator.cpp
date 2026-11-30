@@ -112,7 +112,7 @@ JointEstimate JointEstimator::update(const ImuMeasurements& input, double dt)
         Quaterniond relative = attitude_[p].q.conjugate() * attitude_[ch].q,
                     expected =
                         h.rest_rotation *
-                        Quaterniond(Eigen::AngleAxisd(state_.angle[j] - h.reference, h.axis_child));
+                        Quaterniond(Eigen::AngleAxis<Scalar>(state_.angle[j] - h.reference, h.axis_child));
         state_.axis_residual[j] =
             (wc - expected.conjugate() * wp - h.axis_child * state_.rate[j]).norm();
         state_.orientation_residual[j] = relative.angularDistance(expected);

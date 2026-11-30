@@ -129,3 +129,35 @@ ros2 launch origami_ins ins.launch.xml replay:=false imu_topic:=/imu/data
 世界系 +Z 向上，使用 SI 单位，四元数为 `wxyz`；重力补偿为 `a_W = R_WS f_S + [0, 0, -9.81]`。S0–S5 对应 V0–V5，实体板长 50 mm。关节角 0 rad 表示完全展开（板间内角 180°）。仿真真值用于评估或明确标注的验证模式；比较结果时须同时核对初始化先验、噪声、ZUPT 和真值辅助配置。
 
 详细方法见[紧耦合多 IMU 惯性里程计](docs/紧耦合多IMU惯性里程计.md)、[形态约束与多 IMU 融合实验](docs/形态约束与多IMU融合实验.md)和[滤波与零偏说明](docs/KF说明与零偏方案.md)。
+
+## 固定内存降维基线与单精度数值后端
+
+已可实际运行：`D3b-90` 固定内存参考、`H69-GEO`、`M55-FK`，以及双 IMU 的 `PAIR30-GEO` / `PAIR23-FK`，各有 float64 和 float32。**H69/M55 的 GYRO、FULL 阶段尚未实现，GEO/FK 不能称为完整六 IMU 惯性融合。** 原 double D3b 默认算法保持不变。
+
+核心见 `embedded/include/`，只依赖 Eigen 与 C++17；主机的 JSON、MJCF、加噪、标定、评分和栈水位测量放在 `embedded/bench/`。双 IMU 使用独立的30/23维矩阵、单铰链和两路参数，不占用69/55维缓冲。初始化返回bool；非法输入/非递增或缺帧时间间隔安全拒绝，数值失败后应重新初始化。
+
+```bash
+cmake -S . -B build/standalone -DBUILD_ROS2=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build/standalone -j2
+ctest --test-dir build/standalone --output-on-failure
+python3 scripts/run_embedded_benchmarks.py
+python3 scripts/run_embedded_performance.py
+python3 scripts/run_precision_cases.py
+python3 scripts/summarize_embedded_estimators.py
+```
+
+实验可执行文件按需构建，不加入普通 `all` 目标；`run_embedded_benchmarks.py` 会先构建所需目标并调用现有场景生成器。默认种子42–71，完整噪声、5秒静止前缀末尾2秒做陀螺与加计标定；原始10864帧、combined_motion、fixed_translation分别报告。单独核计时固定一个CPU，seed42重复三次。`run_precision_cases.py` 补充零噪声、白噪声、固定零偏条件的seed42双精度/单精度检查。构建目录需已配置，当前主机实验脚本使用Linux taskset/pthread，绘图/汇总依赖主机的 NumPy 与 Matplotlib；这些依赖不进入估计器核心。
+
+仅构建独立核心测试：
+
+```bash
+cmake -S embedded -B build/embedded -DCMAKE_BUILD_TYPE=Release
+cmake --build build/embedded -j2
+ctest --test-dir build/embedded --output-on-failure
+```
+
+结果位于 [results/embedded_estimators/summary.json](results/embedded_estimators/summary.json)，只生成 `traj.png`、`error.png`、`accuracy_vs_cost.png` 三张主图。CSV另存精度、数值稳定性、真实对象/工作栈、H69/M55与双IMU结果；未实现的模式只有明确状态说明，不制造结果行。数学与验证边界见[紧耦合多IMU惯性里程计第13节](docs/紧耦合多IMU惯性里程计.md)。
+
+此前 D3b float32 的 P-form 版本在30种子上全部失败。新后端采用固定尺度、共同/差分误差坐标和真正的QR平方根时间/观测更新，不增大观测噪声，不加jitter或截断协方差。原P-form路径可通过 `joint_filter.numeric_backend=legacy` 复现，单独 `scaled_joseph` 也仍不能通过旧用例；float32 默认采用 `square_root`。物理P的float重建可能有舍入负特征值，诊断另保存实际因子的double乘积证书，不能把两者混为滤波器失去半正定性。该后端目前不支持 D4 的显式形态状态。
+
+主机适配器目前仅验证 gyro-only、独立传感器偏置噪声；AHRS反馈和非零共同偏置相关配置会明确拒绝。协方差导出中的外围速度目前只含状态雅可比贡献，尚未包含当前IMU噪声与状态—输入交叉项。没有真实MCU编译/执行结果，也不能根据PC时间或单份协方差大小承诺板端1000 Hz。

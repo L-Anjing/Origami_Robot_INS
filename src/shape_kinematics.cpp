@@ -23,7 +23,7 @@ ShapeState forward_shape(const Model& model, const Quaterniond& root,
         if (h.parent < 0 || h.child != j + 1 || h.parent >= h.child)
             throw std::invalid_argument("Expected serial hinge chain");
         Quaterniond relative =
-            h.rest_rotation * Quaterniond(Eigen::AngleAxisd(angles[j] - h.reference, h.axis_child));
+            h.rest_rotation * Quaterniond(Eigen::AngleAxis<Scalar>(angles[j] - h.reference, h.axis_child));
         V3D offset = h.translation + h.rest_rotation * h.anchor_child - relative * h.anchor_child;
         s.rotation[h.child] = (s.rotation[h.parent] * relative).normalized();
         s.position[h.child] = s.position[h.parent] + s.rotation[h.parent] * offset;

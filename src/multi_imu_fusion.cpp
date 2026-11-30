@@ -37,9 +37,9 @@ FusionResult fuse_positions(const std::array<V3D, 6>& positions,
         out.uniform += out.compensated[i] / 6;
         // Standard deviations are summed, rather than variances, to retain an unknown-correlation
         // bound.
-        double std_bound = std::sqrt(std::max(0., cov[i].topLeftCorner<3, 3>().trace()));
+        double std_bound = std::sqrt(std::max<Scalar>(0., cov[i].topLeftCorner<3, 3>().trace()));
         std_bound +=
-            shape.position[i].norm() * std::sqrt(std::max(0., cov[0].block<3, 3>(6, 6).trace()));
+            shape.position[i].norm() * std::sqrt(std::max<Scalar>(0., cov[0].block<3, 3>(6, 6).trace()));
         double quality = 1;
         for (int j = 0; j < i; ++j)
         {
@@ -49,7 +49,7 @@ FusionResult fuse_positions(const std::array<V3D, 6>& positions,
                 shape.rotation[h.parent] * (h.translation + h.rest_rotation * h.anchor_child);
             V3D derivative =
                 (shape.rotation[h.parent] * h.axis_parent).cross(shape.position[i] - pivot);
-            std_bound += derivative.norm() * std::sqrt(std::max(0., joint.variance[j]));
+            std_bound += derivative.norm() * std::sqrt(std::max<Scalar>(0., joint.variance[j]));
             if (!joint.valid[j])
                 quality = std::min(quality, c.at("invalid_joint_weight_multiplier").get<double>());
         }

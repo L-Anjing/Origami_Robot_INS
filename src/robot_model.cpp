@@ -38,9 +38,9 @@ Quaterniond body_rotation(tinyxml2::XMLElement* body, bool degrees)
         V3D e = xml_vector(body, "euler");
         if (degrees)
             e *= pi / 180;
-        return Quaterniond(Eigen::AngleAxisd(e.x(), V3D::UnitX()) *
-                           Eigen::AngleAxisd(e.y(), V3D::UnitY()) *
-                           Eigen::AngleAxisd(e.z(), V3D::UnitZ()));
+        return Quaterniond(Eigen::AngleAxis<Scalar>(e.x(), V3D::UnitX()) *
+                           Eigen::AngleAxis<Scalar>(e.y(), V3D::UnitY()) *
+                           Eigen::AngleAxis<Scalar>(e.z(), V3D::UnitZ()));
     }
     if (const char* text = body->Attribute("axisangle"))
     {
@@ -51,7 +51,7 @@ Quaterniond body_rotation(tinyxml2::XMLElement* body, bool degrees)
         end(in);
         if (!a.allFinite() || a.norm() < 1e-12 || !std::isfinite(angle))
             throw std::invalid_argument("Invalid axis-angle");
-        return Quaterniond(Eigen::AngleAxisd(degrees ? angle * pi / 180 : angle, a.normalized()));
+        return Quaterniond(Eigen::AngleAxis<Scalar>(degrees ? angle * pi / 180 : angle, a.normalized()));
     }
     if (body->Attribute("xyaxes") || body->Attribute("zaxis"))
         throw std::invalid_argument("Use quat/euler/axisangle rest rotation");

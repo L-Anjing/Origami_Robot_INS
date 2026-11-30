@@ -9,3 +9,35 @@ results/
 tests/
 meeting/
 scripts/
+
+# Keep the new estimator sources/tests and reproducible host experiment tools.
+!/embedded/tests/
+!/embedded/tests/*.cpp
+!/scripts/
+/scripts/*
+!/scripts/run_embedded_benchmarks.py
+!/scripts/run_embedded_performance.py
+!/scripts/run_precision_cases.py
+!/scripts/summarize_embedded_estimators.py
+!/scripts/compare_precision_snapshots.py
+!/scripts/check_reduced_observability.py
+
+# Keep recordings, robot assets and generated artifacts local.
+/data/
+/robot/
+*.mat
+*.png
+*.mp4
+*.pdf
+*.o
+*.a
+*.so
+*.su
+
+# Source-only regression tests belong to the filter framework.
+!/tests/
+/tests/*
+!/tests/*.cpp
+!/tests/fixtures/
+/tests/fixtures/*
+!/tests/fixtures/*.json

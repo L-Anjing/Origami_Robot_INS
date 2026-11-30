@@ -12,7 +12,7 @@ V3D vector3(const Json& j)
         throw std::invalid_argument("Nonfinite vector");
     return v;
 }
-Json array(const Eigen::MatrixXd& m)
+Json array(const MatrixX& m)
 {
     Json a = Json::array();
     for (int i = 0; i < m.rows(); ++i)

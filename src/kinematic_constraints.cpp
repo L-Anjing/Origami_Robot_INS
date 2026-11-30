@@ -6,16 +6,16 @@ V3D rotation_log(const Quaterniond& input)
     Quaterniond q = input.normalized();
     if (q.w() < 0)
         q.coeffs() *= -1;
-    double s = q.vec().norm();
+    Scalar s = q.vec().norm();
     if (s < 1e-10)
         return 2 * q.vec();
     return q.vec() * (2 * std::atan2(s, q.w()) / s);
 }
 M3D inverse_right_jacobian(const V3D& v)
 {
-    double t = v.norm();
+    Scalar t = v.norm();
     M3D cross = skew(v);
-    double c = t < 1e-5 ? 1. / 12. + t * t / 720. : (1 - .5 * t / std::tan(.5 * t)) / (t * t);
+    Scalar c = t < 1e-5 ? 1. / 12. + t * t / 720. : (1 - .5 * t / std::tan(.5 * t)) / (t * t);
     return M3D::Identity() + .5 * cross + c * cross * cross;
 }
 Constraint hinge_position(const std::vector<ErrorStateKalmanFilter>& x, const JointModel& h,
@@ -24,7 +24,7 @@ Constraint hinge_position(const std::vector<ErrorStateKalmanFilter>& x, const Jo
     Constraint c;
     c.kind = "position";
     c.joint = index;
-    c.H = Eigen::MatrixXd::Zero(3, n);
+    c.H = MatrixX::Zero(3, n);
     auto& a = x.at(h.parent);
     auto& b = x.at(h.child);
     M3D Ra = a.attitude.q.toRotationMatrix(), Rb = b.attitude.q.toRotationMatrix();
@@ -37,12 +37,12 @@ Constraint hinge_position(const std::vector<ErrorStateKalmanFilter>& x, const Jo
     return c;
 }
 Constraint hinge_axis(const std::vector<ErrorStateKalmanFilter>& x, const JointModel& h, int index,
-                      int n, const Eigen::Matrix<double, 3, 2>* frozen)
+                      int n, const Eigen::Matrix<Scalar, 3, 2>* frozen)
 {
     Constraint c;
     c.kind = "axis";
     c.joint = index;
-    c.H = Eigen::MatrixXd::Zero(2, n);
+    c.H = MatrixX::Zero(2, n);
     M3D Ra = x.at(h.parent).attitude.q.toRotationMatrix(),
         Rb = x.at(h.child).attitude.q.toRotationMatrix();
     V3D a = Ra * h.axis_parent, b = Rb * h.axis_child;
@@ -74,7 +74,7 @@ std::vector<Constraint> shape_constraints(const std::vector<ErrorStateKalmanFilt
         Constraint p;
         p.kind = "shape_position";
         p.joint = i - 1;
-        p.H = Eigen::MatrixXd::Zero(3, n);
+        p.H = MatrixX::Zero(3, n);
         p.value = displacement - fk.position[i];
         p.H.block<3, 3>(0, 0) = -R0.transpose();
         p.H.block<3, 3>(0, 15 * i) = R0.transpose();
@@ -86,7 +86,7 @@ std::vector<Constraint> shape_constraints(const std::vector<ErrorStateKalmanFilt
         Constraint r;
         r.kind = "shape_rotation";
         r.joint = i - 1;
-        r.H = Eigen::MatrixXd::Zero(3, n);
+        r.H = MatrixX::Zero(3, n);
         r.value = error;
         r.H.block<3, 3>(0, 6) = -left * fk.rotation[i].toRotationMatrix().transpose();
         r.H.block<3, 3>(0, 15 * i + 6) = right;

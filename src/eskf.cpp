@@ -2,20 +2,20 @@
 #include <algorithm>
 namespace origami
 {
-void SixAxisAhrs::update(const V3D& omega, const V3D& force, double dt, const Json& c, double g,
+void SixAxisAhrs::update(const V3D& omega, const V3D& force, Scalar dt, const Json& c, Scalar g,
                          bool allowed, bool gyroOnly)
 {
     Quaterniond predicted = (q * increment(omega * dt)).normalized();
-    double mag = force.norm();
-    V3D direction = force / std::max(mag, 1e-12),
+    Scalar mag = force.norm();
+    V3D direction = force / std::max<Scalar>(mag, 1e-12),
         up = predicted.toRotationMatrix().row(2).transpose();
-    double angle = std::acos(std::clamp(direction.dot(up), -1., 1.));
-    bool valid = allowed && std::abs(mag - g) <= c.at("force_tolerance_m_s2").get<double>() &&
-                 angle <= c.at("innovation_limit_deg").get<double>() * pi / 180;
+    Scalar angle = std::acos(std::clamp<Scalar>(direction.dot(up), -1., 1.));
+    bool valid = allowed && std::abs(mag - g) <= c.at("force_tolerance_m_s2").get<Scalar>() &&
+                 angle <= c.at("innovation_limit_deg").get<Scalar>() * pi / 180;
     reliable = valid ? reliable + dt : 0;
-    used = valid && reliable + 1e-10 >= c.at("minimum_reliable_s").get<double>() && !gyroOnly;
+    used = valid && reliable + 1e-10 >= c.at("minimum_reliable_s").get<Scalar>() && !gyroOnly;
     V3D correction = V3D::Zero();
-    double gain = c.at("gain_s_inv");
+    Scalar gain = c.at("gain_s_inv");
     if (used)
         correction = gain * direction.cross(up);
     Quaterniond dq = increment(correction * dt);
@@ -49,7 +49,7 @@ ErrorStateKalmanFilter::ErrorStateKalmanFilter(const Json& c, bool cov, bool con
         {
             if (it.value().is_number())
             {
-                double x = it.value();
+                Scalar x = it.value();
                 if (!std::isfinite(x) || x <= 0)
                     throw std::invalid_argument("Invalid AHRS or quality setting");
             }
@@ -60,13 +60,13 @@ ErrorStateKalmanFilter::ErrorStateKalmanFilter(const Json& c, bool cov, bool con
     for (auto group : {"initial_std", "noise_density"})
         for (auto it = e.at(group).begin(); it != e.at(group).end(); ++it)
         {
-            double x = it.value();
+            Scalar x = it.value();
             if (!std::isfinite(x) || x <= 0)
                 throw std::invalid_argument("Invalid noise/prior");
         }
     const auto& s = e.at("initial_std");
-    double stds[] = {s.at("position_m"), s.at("velocity_m_s"),
-                     s.at("attitude_deg").get<double>() * pi / 180, s.at("gyro_bias_rad_s"),
+    Scalar stds[] = {s.at("position_m"), s.at("velocity_m_s"),
+                     s.at("attitude_deg").get<Scalar>() * pi / 180, s.at("gyro_bias_rad_s"),
                      s.at("accel_bias_m_s2")};
     if (cov)
         for (int k = 0; k < 5; ++k)
@@ -78,13 +78,13 @@ ErrorStateKalmanFilter::ErrorStateKalmanFilter(const Json& c, bool cov, bool con
     }
     for (auto key : {"zupt_velocity_std_m_s", "zupt_nis_limit"})
     {
-        double x = e.at(key);
+        Scalar x = e.at(key);
         if (!std::isfinite(x) || x <= 0)
             throw std::invalid_argument("Invalid ZUPT setting");
     }
 }
-void ErrorStateKalmanFilter::propagate(const V3D& gyro, const V3D& force, double dt, bool allowed,
-                                       double multiplier, const std::optional<Quaterniond>& debug)
+void ErrorStateKalmanFilter::propagate(const V3D& gyro, const V3D& force, Scalar dt, bool allowed,
+                                       Scalar multiplier, const std::optional<Quaterniond>& debug)
 {
     if (!gyro.allFinite() || !force.allFinite() || !std::isfinite(dt) || dt <= 0 ||
         !std::isfinite(multiplier) || multiplier <= 0)
@@ -103,7 +103,7 @@ void ErrorStateKalmanFilter::propagate(const V3D& gyro, const V3D& force, double
         attitude.update(omega, f, dt, c_.at("robot").at("ahrs"), gravity_, allowed, gyroOnly_);
     M3D R = attitude.q.toRotationMatrix();
     acceleration = R * f + V3D(0, 0, -gravity_);
-    double factor = constant_ ? .5 : 1.;
+    Scalar factor = constant_ ? .5 : 1.;
     p += v * dt + factor * acceleration * dt * dt;
     v += acceleration * dt;
     if (!covariance_)
@@ -128,7 +128,7 @@ void ErrorStateKalmanFilter::propagate(const V3D& gyro, const V3D& force, double
     phi.block<3, 3>(3, 9) = sensitivity * B * dt;
     phi.block<3, 3>(3, 12) = (sensitivity * C - R) * dt;
     phi.block<3, 9>(0, 6) = factor * phi.block<3, 9>(3, 6) * dt;
-    Eigen::Matrix<double, 15, 12> G = Eigen::Matrix<double, 15, 12>::Zero();
+    Eigen::Matrix<Scalar, 15, 12> G = Eigen::Matrix<Scalar, 15, 12>::Zero();
     G.block<3, 3>(6, 0) = ng;
     G.block<3, 3>(6, 3) = na;
     G.block<3, 3>(3, 0) = sensitivity * ng * dt;
@@ -142,9 +142,9 @@ void ErrorStateKalmanFilter::propagate(const V3D& gyro, const V3D& force, double
         G.block<6, 12>(6, 0).setZero();
     }
     auto n = c_.at("robot").at("eskf").at("noise_density");
-    double densities[] = {n.at("gyro_rad_s_sqrt_hz"), n.at("accel_m_s2_sqrt_hz"),
+    Scalar densities[] = {n.at("gyro_rad_s_sqrt_hz"), n.at("accel_m_s2_sqrt_hz"),
                           n.at("gyro_bias_random_walk"), n.at("accel_bias_random_walk")};
-    Eigen::Matrix<double, 12, 1> d;
+    Eigen::Matrix<Scalar, 12, 1> d;
     for (int i = 0; i < 12; ++i)
         d[i] = densities[i / 3] * densities[i / 3] * dt * multiplier * multiplier;
     noise_mapping = G;
@@ -156,7 +156,7 @@ void ErrorStateKalmanFilter::propagate(const V3D& gyro, const V3D& force, double
     if (!P.allFinite())
         throw std::runtime_error("Nonfinite covariance");
 }
-Update ErrorStateKalmanFilter::zupt(bool candidate, bool valid, std::optional<double> limit)
+Update ErrorStateKalmanFilter::zupt(bool candidate, bool valid, std::optional<Scalar> limit)
 {
     if (limit && (!std::isfinite(*limit) || *limit < 0))
         throw std::invalid_argument("Invalid position limit");
@@ -164,19 +164,19 @@ Update ErrorStateKalmanFilter::zupt(bool candidate, bool valid, std::optional<do
     if (!candidate || !valid || !covariance_)
         return out;
     const auto& c = c_.at("robot").at("eskf");
-    double sigma = c.at("zupt_velocity_std_m_s");
+    Scalar sigma = c.at("zupt_velocity_std_m_s");
     M3D r = M3D::Identity() * sigma * sigma, S = P.block<3, 3>(3, 3) + r;
     Eigen::LDLT<M3D> solve(S);
     if (solve.info() != Eigen::Success || !solve.isPositive())
         throw std::runtime_error("Invalid innovation covariance");
     V3D innovation = -v;
     out.nis = innovation.dot(solve.solve(innovation));
-    if (!std::isfinite(out.nis) || out.nis > c.at("zupt_nis_limit").get<double>())
+    if (!std::isfinite(out.nis) || out.nis > c.at("zupt_nis_limit").get<Scalar>())
     {
         out.rejected = true;
         return out;
     }
-    Eigen::Matrix<double, 15, 3> K = solve.solve(P.block<3, 15>(3, 0)).transpose();
+    Eigen::Matrix<Scalar, 15, 3> K = solve.solve(P.block<3, 15>(3, 0)).transpose();
     out.proposed = (K * innovation).head<3>().norm();
     out.positionRejected = limit && out.proposed > *limit;
     if (out.positionRejected)
@@ -214,7 +214,7 @@ void ErrorStateKalmanFilter::check_covariance() const
     Eigen::SelfAdjointEigenSolver<Matrix15d> e(P);
     if (e.info() != Eigen::Success ||
         e.eigenvalues()[0] <
-            -c_.at("robot").at("eskf").at("covariance_negative_tolerance").get<double>())
+            -c_.at("robot").at("eskf").at("covariance_negative_tolerance").get<Scalar>())
         throw std::runtime_error("Covariance lost PSD");
 }
 } // namespace origami

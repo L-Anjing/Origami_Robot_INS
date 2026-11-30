@@ -128,7 +128,7 @@ Detection StationaryDetector::update(const Sample& s, bool valid, double dt, dou
     for (auto& item : window_)
         mean += item.first.force;
     mean /= window_.size();
-    V3D expected = g_ * mean / std::max(mean.norm(), 1e-12);
+    V3D expected = g_ * mean / std::max<Scalar>(mean.norm(), 1e-12);
     double sum = 0;
     bool guard = true;
     double sa = c_.at("sigma_accel_m_s2"), sg = c_.at("sigma_gyro_rad_s");
