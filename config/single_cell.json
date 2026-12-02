@@ -1,0 +1,73 @@
+{
+  "gravity_m_s2": 9.81,
+  "robot": {
+    "ahrs": {
+      "gain_s_inv": 0.5,
+      "force_tolerance_m_s2": 0.3,
+      "innovation_limit_deg": 10.0,
+      "minimum_reliable_s": 0.02
+    },
+    "quality": {
+      "accelerometer_range_g": 16.0,
+      "gyroscope_range_deg_s": 2000.0,
+      "impact_force_norm_g": 3.0,
+      "impact_noise_multiplier": 10.0,
+      "source": "Tunable hardware-range and aiding assumptions; not a calibrated MPU6050 noise model. Raw simulation inputs remain unclipped."
+    },
+    "eskf": {
+      "noise_density": {
+        "gyro_rad_s_sqrt_hz": 0.003,
+        "accel_m_s2_sqrt_hz": 0.05,
+        "gyro_bias_random_walk": 0.0001,
+        "accel_bias_random_walk": 0.001
+      },
+      "initial_std": {
+        "position_m": 0.001,
+        "velocity_m_s": 0.05,
+        "attitude_deg": 1.0,
+        "gyro_bias_rad_s": 0.01,
+        "accel_bias_m_s2": 0.1
+      },
+      "initial_gyro_bias_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_accel_bias_m_s2": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zupt_velocity_std_m_s": 0.01,
+      "zupt_nis_limit": 16.0,
+      "zupt_min_interval_s": 0.01,
+      "covariance_check_every": 100,
+      "covariance_negative_tolerance": 1e-08,
+      "assumptions": "All noise densities, prior uncertainties and gates are adjustable uncalibrated assumptions."
+    }
+  },
+  "single_cell": {
+    "position_std_m": 0.001,
+    "distance_std_m": 0.001,
+    "nis_limit_6d": 22.458,
+    "nis_limit_7d": 24.322,
+    "update_rate_hz": 100,
+    "output_rate_hz": 10,
+    "noise": {
+      "gyro_white_std_rad_s": 0.000872664626,
+      "accel_white_std_m_s2": 0.05,
+      "gyro_bias_bound_rad_s": 0.001745329252,
+      "accel_bias_bound_m_s2": 0.02,
+      "gyro_bias_rw_rad_s_sqrt_s": 5.23598776e-05,
+      "accel_bias_rw_m_s2_sqrt_s": 0.001
+    },
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "initialization": "Known provider initial positions, zero velocity after 5 s stationary calibration on each noisy copy. Gyro bias is the stationary mean; only gravity-parallel accel bias is estimated, transverse accel bias and tilt are not independently observable. Initial tilt from that same noisy static window; heading assumed zero. No logged pose/quaternion feedback.",
+    "initial_alignment_duration_s": 5.0,
+    "raw_reference": "User confirmed this is a clean reference record; no claim of mathematically exact zero-noise integration."
+  }
+}

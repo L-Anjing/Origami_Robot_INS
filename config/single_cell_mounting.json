@@ -1,0 +1,17 @@
+{
+  "source": "robot/v2/imu_trans.jpg confirms body corner A, area-center sampling and thickness midplane; robot/v2/image.png defines initially world-aligned measurement axes. Flat-reference rotations are corroborated by the complete recorded pivot geometry.",
+  "rotation_convention": "x_B = R_BI x_I + center_B_m; R_WI = R_WB R_BI",
+  "R_BI_by_body": {
+    "plate_top_right2": [[-1,0,0],[0,1,0],[0,0,-1]],
+    "plate_bottom_right2": [[-1,0,0],[0,-1,0],[0,0,1]],
+    "plate_top_right3": [[1,0,0],[0,1,0],[0,0,1]],
+    "plate_bottom_right3": [[1,0,0],[0,-1,0],[0,0,-1]]
+  },
+  "provider_initial_positions_W_m": [
+    [0.049620,0.007999,0.007394],
+    [0.049620,-0.008000,0.007394],
+    [0.104096,0.007998,0.007228],
+    [0.104096,-0.007999,0.007223]
+  ],
+  "position_rounding_tolerance_m": 0.0000005
+}

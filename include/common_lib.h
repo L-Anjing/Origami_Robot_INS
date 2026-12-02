@@ -8,6 +8,8 @@
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <vector>
+#include <stdexcept>
 namespace origami
 {
 using Json = nlohmann::json;
